@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e88ff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Träningslogg</title>
+<style>
+:root{--bg:#f1f8ff;--card:#ffffff;--card2:#e8f2ff;--line:#cfe1f8;--tx:#14233c;--mut:#62758f;--ac:#1e88ff;--ok:#10b981;--warn:#f59e0b;--bad:#ef4444;
+--z1:#9ca3af;--z2:#38bdf8;--z3:#34d399;--z4:#fbbf24;--z5:#fb7185}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:40px;overscroll-behavior-y:contain}
+#top{position:sticky;top:0;z-index:30;background:linear-gradient(90deg,#1e88ff,#12c2e9);color:#fff;display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));box-shadow:0 2px 8px rgba(30,136,255,.3)}
+#top .ham{font-size:22px;padding:4px 12px;line-height:1;background:rgba(255,255,255,.2);border:none;color:#fff}
+#top .ttl{font-weight:700;font-size:17px;flex:1}
+#top .clk{font-variant-numeric:tabular-nums;font-weight:700;display:flex;gap:10px}
+#drawer{position:fixed;inset:0;z-index:40;background:rgba(20,35,60,.45);display:none}
+#drawer.on{display:block}
+#drawer nav{width:75%;max-width:300px;height:100%;background:#fff;padding:16px 8px;padding-top:calc(16px + env(safe-area-inset-top))}
+#drawer nav button{display:block;width:100%;text-align:left;border:none;background:none;font-size:17px;padding:14px 16px;border-radius:10px}
+#drawer nav button.on{background:var(--card2);color:var(--ac);font-weight:700}
+#app{max-width:720px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:6px 0 12px}h3{font-size:15px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 4px rgba(30,100,200,.08)}
+.mut{color:var(--mut)}.sm{font-size:12px}.row{display:flex;gap:8px;align-items:center}.sp{justify-content:space-between}.wrap{flex-wrap:wrap}
+button{font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;touch-action:manipulation}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+button.big{width:100%;padding:16px;font-size:17px}
+button.lnk{background:none;border:none;color:var(--ac);padding:4px 8px}button.dng,button.lnk.dng{color:var(--bad)}
+input,select,textarea{font:inherit;color:var(--tx);background:#f7fbff;border:1px solid var(--line);border-radius:10px;padding:8px;width:100%}
+textarea{min-height:140px}
+.rtr{position:relative;background:#dcecff;border:1px solid #9fcbff;border-radius:12px;overflow:hidden;margin:2px 0 6px}
+#rf{position:absolute;left:0;top:0;bottom:0;background:#8ec5ff;width:100%;transition:width .5s linear}
+.rtr .in{position:relative;display:flex;justify-content:space-between;align-items:center;padding:8px 10px}
+.rtr .t{font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:#0b3a7a}
+.rtr.fin{background:#d1fae5;border-color:#34d399;animation:pulse .7s infinite alternate}
+.rtr.fin #rf{background:#6ee7b7;width:100%!important}
+.rtr.fin .t{color:#065f46}
+@keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.12)}}
+.rchip{padding:3px 10px;font-size:12px;border-radius:99px;background:#fff7e0;border-color:#fcd98a;color:#8a5a00}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(20,35,60,.5);display:none;align-items:flex-end;justify-content:center}
+#modal .sheet{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#modal input{font-size:28px;text-align:center;padding:10px}
+.tpl{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.tpl .b{background:var(--ac);color:#fff;border-radius:99px;font-size:11px;padding:2px 8px;margin-left:6px}
+.sets{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed}
+.sets th{font-size:10px;color:var(--mut);font-weight:500;text-align:center;padding:2px}
+.sets td{padding:2px 1px;text-align:center}
+.sets input{text-align:center;padding:8px 1px;font-size:16px}
+.sets tr.done td:not(.sub){background:rgba(16,185,129,.16)}
+.ty{width:100%;padding:8px 0;font-weight:700}
+.ty.W{color:#d97706}.ty.D{color:#7c3aed}.ty.R{color:#0891b2}
+.chk{width:100%;padding:8px 0}.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.xs{width:100%;padding:8px 0;color:var(--bad);background:none;border:none}
+.mv{padding:4px 8px}
+.prev,.rm{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.rm{color:var(--tx)}
+.sub{text-align:left!important;padding:0 2px 6px!important}.plt{font-size:11px;color:#2b6cc4}
+.legend{display:flex;font-size:10px;color:var(--mut);text-align:center;margin:2px 0 10px}.legend div{flex:1}
+.lr{margin-bottom:14px;cursor:pointer}.lrh{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:13px}
+.lrh .r{text-align:right}
+.scale{position:relative;height:18px;display:flex;border-radius:5px;overflow:hidden}
+.scale i{flex:1;opacity:.6}.scale i:nth-child(1){background:var(--z1)}.scale i:nth-child(2){background:var(--z2)}.scale i:nth-child(3){background:var(--z3)}.scale i:nth-child(4){background:var(--z4)}.scale i:nth-child(5){background:var(--z5)}
+.sw{position:relative;height:18px;margin-top:-18px}
+.mk{position:absolute;top:3px;width:12px;height:12px;border-radius:50%;margin-left:-6px;border:2px solid #14233c;box-sizing:border-box}
+.mk.f{background:#fff}.mk.m{background:#8a97ab;border-color:#8a97ab}.mk.l{background:#14233c}
+.ln{position:absolute;top:8px;height:2px;background:rgba(20,35,60,.5)}
+.stat{flex:1;background:var(--card2);border-radius:8px;padding:8px;text-align:center}.stat b{display:block;font-size:18px}
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 16px;border-radius:10px;z-index:60;max-width:90%;font-weight:600}
+table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+svg text{fill:var(--mut);font-size:10px}
+.note{margin-top:6px;font-size:13px;padding:6px 8px}
+</style>
+</head>
+<body>
+<div id="top"><button class="ham" data-act="menu">☰</button><div class="ttl" id="ttl"></div><div class="clk"><span id="rtop"></span><span id="clock"></span></div></div>
+<div id="drawer" data-act="menuclose"><nav id="nav"></nav></div>
+<div id="app"></div>
+<div id="modal"></div>
+<script>
+'use strict';
+/* ===================== Konstanter ===================== */
+const LV=['Beginner','Novice','Intermediate','Advanced','Elite'];
+const STD={
+ pullup_reps:[0,7,14,23,32], pullup_extra:[-3.5,11.5,28.1,46.6,66.2],
+ pushdown:[15.1,27.6,45.2,66.7,91.2], leg_curl:[30.1,47.2,69.7,96.7,125.7],
+ leg_press:[76.4,121.5,181.1,251.7,329.8], row:[33.2,54.7,83.2,117.3,155.3],
+ chest_fly:[30.6,48.2,70.7,98.2,128.3], curl:[16.1,25.1,37.6,52.2,68.2],
+ lat_raise:[3.5,7.5,13.5,21.1,30.1], leg_ext:[37.6,59.2,87.7,122.2,159.8],
+ hip_thrust:[35.2,67.9,112.9,170,235.1], db_bench:[13.5,21.1,31.6,43.6,56.6]};
+const STD_BW=62.7;
+const PLATES=[25,20,15,10,5,2.5,1.25]; // tillgängliga skivor (per sida)
+const WARM={leg_press:[[0,12],[.3,8],[.55,5],[.85,3]],hip_thrust:[[0,12],[.35,8],[.6,5],[.8,3]]};
+const EX0={
+ chest_fly:{name:'Chest fly (maskin)',g:'push',tare:0,std:'chest_fly',rest:90,al:['machine chest fly','chest fly','pec deck','butterfly']},
+ barbell_curl:{name:'Barbell curl',g:'push',tare:0,std:'curl',rest:90,al:['barbell curl','ez bar curl','curl']},
+ lat_raise:{name:'Sidolyft (hantlar)',g:'push',tare:0,std:'lat_raise',rest:60,al:['lateral raise','dumbbell lateral raise','sidolyft']},
+ leg_ext:{name:'Leg extension',g:'push',tare:0,std:'leg_ext',rest:90,al:['leg extension']},
+ hip_thrust:{name:'Hip thrust (glute drive)',g:'push',tare:20,std:'hip_thrust',rest:120,plates:1,al:['hip thrust','glute drive','glute bridge']},
+ db_bench:{name:'Bänkpress (hantlar)',g:'push',tare:0,std:'db_bench',rest:120,al:['dumbbell bench press','bench press (dumbbell)','bänkpress']},
+ pullup:{name:'Pull up',g:'pull',tare:0,std:'pullup',rest:120,bw:1,al:['pull up','pull-up','pullup','pull ups']},
+ pushdown:{name:'Triceps pushdown',g:'pull',tare:0,std:'pushdown',rest:75,al:['triceps pushdown','tricep pushdown','triceps pressdown','pushdown']},
+ leg_curl:{name:'Seated leg curl',g:'pull',tare:0,std:'leg_curl',rest:90,al:['seated leg curl','leg curl','lying leg curl']},
+ leg_press:{name:'Benpress (sled 45°)',g:'pull',tare:32,std:'leg_press',rest:120,plates:1,al:['leg press','sled leg press','benpress']},
+ row:{name:'Roddmaskin (bröststöd)',g:'pull',tare:0,std:'row',rest:90,al:['machine row','seated row','chest supported row','roddmaskin','row']},
+ lat_pulldown:{name:'Latsdrag',g:'pull',tare:0,rest:90,al:['lat pulldown','latsdrag','lat pull down']},
+ rev_pec:{name:'Reverse pec deck',g:'pull',tare:0,rest:60,al:['reverse fly','reverse pec deck','rear delt fly']}};
+// Pass: övningslistan används bara första gången – därefter kopieras senaste passet av samma typ.
+const TPL={
+ push:{name:'Push (tung)',ex:[['chest_fly',3],['barbell_curl',3],['lat_raise',4],['leg_ext',3],['hip_thrust',2],['db_bench',3]]},
+ pull:{name:'Pull (tung)',ex:[['pullup',3],['pushdown',3],['leg_curl',3],['leg_press',3],['lat_raise',4],['row',3]]},
+ push_light:{name:'Push light',ex:[['db_bench',3],['chest_fly',3],['lat_raise',3],['barbell_curl',2]]},
+ pull_light:{name:'Pull light',ex:[['lat_pulldown',3],['row',3],['pullup',3],['pushdown',2],['rev_pec',3]]}};
+const ORDER=['push','pull','push_light','pull_light'];
+
+/* ===================== Data ===================== */
+const LS='traningslogg.v2';
+const uid=()=>Math.random().toString(36).slice(2,9);
+function seedSessions(){
+ const mk=(id,arr)=>({id,sets:arr.map(([w,r])=>({t:'N',w:String(w),r:String(r),done:1}))});
+ return [
+  {id:'s1',date:'2026-11-06',start:Date.parse('2026-11-06T14:01'),end:Date.parse('2026-11-06T15:00'),tpl:'pull',bw:63.5,note:'Importerat från Strong',ex:[
+   mk('pullup',[['',12],[9,9],[8,8]]),mk('pushdown',[[40,11],[35,16],[25,7]]),mk('leg_curl',[[52.5,16],[52.5,13]]),
+   mk('leg_press',[[90,17],[90,15],[90,12]]),mk('lat_raise',[[9,15],[9,12],[8,15],[4,17],[4,8]]),mk('row',[[45,15],[45,10],[40,10],[25,15]])]},
+  {id:'s2',date:'2026-11-07',start:Date.parse('2026-11-07T14:22'),end:Date.parse('2026-11-07T15:20'),tpl:'push',bw:63.5,note:'Importerat från Strong',ex:[
+   mk('chest_fly',[[45,13],[40,13],[35,13],[20,15],[35,15]]),mk('barbell_curl',[[25,14],[25,11],[20,5]]),
+   mk('lat_raise',[[9,15],[9,12],[8,15],[4,17],[4,10]]),mk('leg_ext',[[50,12],[45,14],[40,13],[25,9]]),
+   mk('hip_thrust',[[90,9],[90,9]]),mk('db_bench',[[15,18],[15,12],[10,8],[10,8]])]}]}
+function seed(){
+ const bw=[['2026-10-25',62.7],['2026-10-27',62.55],['2026-10-28',62.8],['2026-10-29',63.1],['2026-10-31',62.55],['2026-11-01',62.7],['2026-11-02',62.9],['2026-11-05',63.5]];
+ return {v:3,sessions:seedSessions(),bodyweights:bw.map(([d,kg])=>({d,kg,time:'morgon',note:''})),custom:{},active:null,rest:{},notes:{},rt:null,settings:{}};
+}
+let DB;try{DB=JSON.parse(localStorage.getItem(LS))}catch(e){}
+if(!DB)DB=seed();
+DB.rest=DB.rest||{};DB.notes=DB.notes||{};DB.settings=DB.settings||{};DB.plans=DB.plans||{};
+const save=()=>localStorage.setItem(LS,JSON.stringify(DB));
+if(DB.v!==3){DB.sessions=DB.sessions.filter(x=>x.id!=='s1'&&x.id!=='s2').concat(seedSessions());DB.v=3;save()}
+const getEx=id=>EX0[id]||DB.custom[id]||{name:id,g:'push',tare:0,rest:90};
+const allEx=()=>Object.keys(EX0).concat(Object.keys(DB.custom));
+const restOf=id=>DB.rest[id]??165; // standard 2:45
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?0:n};
+const fmt=(n,d=1)=>(Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toString().replace('.',',');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const hms=s=>{const h=Math.floor(s/3600);return (h?h+':':'')+String(Math.floor(s%3600/60)).padStart(h?2:1,'0')+':'+String(Math.floor(s%60)).padStart(2,'0')};
+const dshow=d=>new Date(d+'T12:00').toLocaleDateString('sv-SE',{day:'numeric',month:'short'});
+
+/* ===================== Kroppsvikt ===================== */
+function bwAvg(endIdx){
+ const b=[...DB.bodyweights].sort((a,c)=>a.d<c.d?-1:1);if(!b.length)return null;
+ const i=endIdx==null?b.length-1:endIdx;const end=new Date(b[i].d+'T12:00').getTime();
+ const xs=b.filter(e=>{const t=new Date(e.d+'T12:00').getTime();return t<=end&&t>end-7*864e5});
+ return xs.reduce((s,e)=>s+e.kg,0)/xs.length}
+function bwNow(){return bwAvg()||STD_BW}
+function refBw(){return bwAvg()||STD_BW}
+function bwCard(){
+ const t=DB.bodyweights.find(e=>e.d===today());const a=bwAvg();
+ if(t)return '<div class="card row sp"><div><div class="sm mut">Vikt idag</div><b style="font-size:20px">'+fmt(t.kg,2)+' kg</b></div><div class="sm mut" style="text-align:right">✓ sparad<br>'+(a?'7-dagarssnitt '+fmt(a,2)+' kg':'')+'</div></div>';
+ return '<div class="card"><div class="sm mut">Vikt idag'+(a?' · 7-dagarssnitt '+fmt(a,2)+' kg':'')+' (en gång per dag)</div><div class="row" style="margin-top:6px"><input id="tbk" inputmode="decimal" placeholder="kg, t.ex. 63,1"><button class="pri" data-act="savebwt">Spara</button></div></div>'}
+
+/* ===================== Beräkningar ===================== */
+function thresholds(def,kind){
+ const bw=refBw(),f=Math.pow(bw/STD_BW,.67); // standarderna skalas efter aktuell kroppsvikt
+ if(def.bw||def.std==='pullup'){if(kind==='reps')return STD.pullup_reps;return STD.pullup_extra.map(e=>(STD_BW+e)*f-bw)}
+ const t=STD[def.std];if(!t)return null;return t.map(x=>x*f)}
+function e1(id,s,bw){
+ const def=getEx(id);const w=num(s.w),r=num(s.r);if(!r)return null;
+ if(def.bw){return w>0?{v:(bw+w)*(1+r/30)-bw,kind:'extra'}:{v:r,kind:'reps'}}
+ const load=w+(def.tare||0);if(load<=0)return null;return {v:load*(1+r/30),kind:'kg'}}
+function bestOf(id,sets,bw){let b=null;
+ for(const s of sets){if(s.t==='W'||!s.done)continue;const e=e1(id,s,bw);if(!e)continue;
+  const key=(e.kind==='extra'?1e4:0)+e.v;if(!b||key>b.key)b={...e,key,s}}
+ return b}
+function posOf(th,v){let i=0;for(let k=0;k<5;k++)if(v>=th[k])i=k;
+ const lo=th[i],hi=i<4?th[i+1]:th[4]+(th[4]-th[3]);
+ return Math.max(1,Math.min(6,i+1+(v-lo)/(hi-lo)))}
+function lvName(th,v,p){return v<th[0]?'Under Beginner':LV[Math.min(4,Math.floor(p)-1)]}
+function histOf(id){const out=[];
+ for(const s of [...DB.sessions].sort((a,b)=>a.start-b.start)){const ex=s.ex.find(e=>e.id===id);if(!ex)continue;
+  const b=bestOf(id,ex.sets,s.bw||bwNow());if(b)out.push({date:s.date,t:s.start,b,sid:s.id})}
+ return out}
+function valTxt(b){if(b.kind==='reps')return fmt(b.v,0)+' reps';if(b.kind==='extra')return '+'+fmt(b.v,0)+' kg';return fmt(b.v,0)+' kg'}
+function setTxt(id,s){const def=getEx(id);const w=num(s.w);return (def.bw?(w>0?'+'+fmt(w):'kv'):fmt(w))+'×'+s.r}
+function rmTxt(id,s){const e=e1(id,s,bwNow());if(!e||e.kind==='reps')return '';return (e.kind==='extra'?'+':'')+fmt(e.v,0)}
+function platesTxt(id,s){
+ const def=getEx(id);if(!def.plates)return '';const w=num(s.w);
+ const tot=w+(def.tare||0);const base=def.tare?'(start '+def.tare+' kg) ':'';
+ if(w<=0)return 'Bara '+(id==='leg_press'?'sleden':'startvikten')+' · totalt '+fmt(tot)+' kg';
+ let per=w/2,parts=[];
+ for(const p of PLATES){const n=Math.floor(per/p+1e-9);if(n>0){parts.push(n+'×'+fmt(p,2));per-=n*p}}
+ return 'Per sida: '+parts.join(' + ')+(per>0.01?' (+'+fmt(per*2,2)+' kg saknas)':'')+' · totalt '+fmt(tot)+' kg'}
+
+/* ===================== Kopiera senaste ===================== */
+function lastOf(id){ // senaste gången övningen gjordes, oavsett pass
+ const ss=[...DB.sessions].sort((a,b)=>b.start-a.start);
+ for(const s of ss){const e=s.ex.find(x=>x.id===id);if(e&&e.sets.length)return {sets:e.sets,date:s.date}}return null}
+function lastSets(id){const l=lastOf(id);return l?l.sets.filter(s=>s.done&&s.t!=='W'):[]}
+function lastLine(id){const l=lastOf(id);if(!l)return '';const ss=l.sets.filter(s=>s.done&&s.t!=='W');
+ return '<div class="sm mut" style="margin-top:6px">Senast '+dshow(l.date)+': '+ss.map(x=>setTxt(id,x)).join(' · ')+'</div>'}
+function nextTpl(){const l=[...DB.sessions].sort((a,b)=>b.start-a.start)[0];const i=l?ORDER.indexOf(l.tpl):-1;return ORDER[(i+1)%4]}
+function planFor(tk){ // [[id, antalSet]] från senaste pass av samma typ, annars mallen
+ const last=[...DB.sessions].filter(s=>s.tpl===tk).sort((a,b)=>b.start-a.start)[0];
+ if(last)return last.ex.map(e=>[e.id,e.sets.filter(s=>s.t!=='W').length||1]);
+ return TPL[tk]?TPL[tk].ex:[]}
+function warmFor(id,job){
+ const w=WARM[id];if(!w)return [];
+ return w.map(([f,r])=>({u:uid(),t:'W',w:String(Math.round(job*f/5)*5),r:String(r),done:0}))}
+function buildEx(id,n){
+ const prev=lastSets(id);let sets=[];
+ if(prev.length){for(const p of prev)sets.push({u:uid(),t:p.t,w:p.w,r:p.r,rs:p.rs,done:0})}
+ else for(let i=0;i<(n||3);i++)sets.push({u:uid(),t:'N',w:'',r:'',done:0});
+ const first=sets.find(s=>s.t!=='W');
+ if(WARM[id]&&first&&num(first.w)>0)sets=warmFor(id,num(first.w)).concat(sets);
+ return {id,sets}}
+function cloneEx(pl){return pl.map(e=>({id:e.id,sets:e.sets.map(x=>({u:uid(),t:x.t,w:x.w,r:x.r,rs:x.rs,done:0}))}))}
+function startWorkout(tk){const pl=DB.plans[tk];
+ DB.active={tpl:tk==='empty'?'':tk,start:Date.now(),note:'',ex:pl?cloneEx(pl):tk==='empty'?[]:planFor(tk).map(([id,n])=>buildEx(id,n))};
+ if(pl)delete DB.plans[tk];save();wakeOn();askNotif()}
+function startPrep(tk){const pl=DB.plans[tk];
+ DB.active={prep:1,tpl:tk,start:Date.now(),note:'',ex:pl?cloneEx(pl):planFor(tk).map(([id,n])=>buildEx(id,n))};save()}
+function finishWorkout(){
+ const a=DB.active;
+ if(a.prep){DB.plans[a.tpl]=a.ex.map(e=>({id:e.id,sets:e.sets.map(x=>({t:x.t,w:x.w,r:x.r,rs:x.rs}))}));DB.active=null;save();render();toast('Förberett! När du startar passet används den här planen.');return}const bw=bwNow();const ex=[];const prs=[];
+ for(const e of a.ex){const sets=e.sets.filter(s=>s.done).map(s=>({t:s.t,w:s.w,r:s.r,done:1,ts:s.ts,rs:s.rs}));if(sets.length)ex.push({id:e.id,sets})}
+ if(!ex.length){if(!confirm('Inga set är avklarade. Släng passet?'))return;endWorkout();return}
+ for(const e of ex){const old=histOf(e.id);const nb=bestOf(e.id,e.sets,bw);const ob=old.length?Math.max(...old.map(h=>h.b.key)):0;
+  if(nb&&nb.key>ob&&old.length)prs.push(getEx(e.id).name+' '+valTxt(nb))}
+ DB.sessions.push({id:'s'+Date.now(),date:today(),start:a.start,end:Date.now(),tpl:a.tpl,bw,note:a.note,ex});
+ endWorkout();tab='styrka';render();
+ toast(prs.length?'Nytt rekord: '+prs.join(', '):'Pass sparat 💪')}
+function endWorkout(){DB.active=null;stopRest();wakeOff();save();render()}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}
+
+/* ===================== Diagram ===================== */
+function lineChart(series,o={}){
+ const W=600,H=o.h||170,pl=36,pr=10,pt=10,pb=20;const pts=series.flatMap(s=>s.pts);if(!pts.length)return '';
+ let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);if(o.goal)ys.push(o.goal);
+ let x0=Math.min(...xs),x1=Math.max(...xs);if(x0===x1){x0-=864e5;x1+=864e5}
+ let y0=Math.min(...ys),y1=Math.max(...ys);const pad=(y1-y0||1)*.15;y0-=pad;y1+=pad;
+ const X=x=>pl+(x-x0)/(x1-x0)*(W-pl-pr),Y=y=>pt+(1-(y-y0)/(y1-y0))*(H-pt-pb);
+ let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%">';
+ for(let i=0;i<4;i++){const v=y0+(y1-y0)*i/3;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#dbe7f7"/><text x="2" y="'+(Y(v)+3)+'">'+fmt(v,o.dec??0)+'</text>'}
+ if(o.goal)s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(o.goal)+'" y2="'+Y(o.goal)+'" stroke="#2fbf71" stroke-dasharray="4 4"/><text x="'+(W-pr-60)+'" y="'+(Y(o.goal)-3)+'" style="fill:#2fbf71">mål '+fmt(o.goal)+'</text>';
+ for(const se of series){const p=se.pts.map(q=>X(q[0])+','+Y(q[1])).join(' ');
+  if(se.pts.length>1)s+='<polyline fill="none" stroke="'+se.c+'" stroke-width="'+(se.w||2)+'" points="'+p+'"/>';
+  if(se.dots)for(const q of se.pts)s+='<circle cx="'+X(q[0])+'" cy="'+Y(q[1])+'" r="3.5" fill="'+se.c+'"/>'}
+ const d=t=>new Date(t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'});
+ s+='<text x="'+pl+'" y="'+(H-4)+'">'+d(x0)+'</text><text x="'+(W-pr-30)+'" y="'+(H-4)+'">'+d(x1)+'</text></svg>';return s}
+
+/* ===================== Vyer ===================== */
+let tab='train',exSel=null,openHist={},menuOpen=false;
+const TABS=[['train','Träna'],['schema','Schema'],['styrka','Styrka'],['ovn','Övningar'],['vikt','Vikt'],['hist','Historik'],['mer','Mer']];
+const $app=document.getElementById('app'),$nav=document.getElementById('nav');
+function render(){
+ $nav.innerHTML=TABS.map(([k,l])=>'<button data-tab="'+k+'" class="'+(tab===k?'on':'')+'">'+l+'</button>').join('');
+ document.getElementById('drawer').classList.toggle('on',menuOpen);
+ document.getElementById('ttl').textContent=(TABS.find(t=>t[0]===tab)||[])[1]+(tab==='train'&&DB.active?' · '+(DB.active.prep?'Förbereder ':'')+(TPL[DB.active.tpl]?.name||'Eget pass'):'');
+ $app.innerHTML=({train:vTrain,schema:vSchema,styrka:vStyrka,ovn:vOvn,vikt:vVikt,hist:vHist,mer:vMer})[tab]();
+ tick()}
+
+function effRs(e,s,wi){if(s.rs!=null)return s.rs;if(e.sets[e.sets.length-1]===s)return 0;return s.t==='W'?([30,45,60,90][wi]||45):s.t==='D'?20:restOf(e.id)}
+function timerRow(){return '<tr><td colspan="7" class="sub"><div id="rest" class="rtr"><div id="rf"></div><div class="in"><div><div class="sm mut" id="rn"></div><div class="t" id="rt">0:00</div></div><div class="row"><button data-act="rest-">−15</button><button data-act="rest+">+15</button><button class="pri" data-act="restx">Klar</button></div></div></div></td></tr>'}
+function setRow(e,xi,s,si,n,wi,ls){
+ const p=s.t==='W'?null:ls[n-1];const pl=platesTxt(e.id,s);
+ let h='<tr class="'+(s.done?'done':'')+'"><td style="width:34px"><button class="ty '+s.t+'" data-act="ty" data-xi="'+xi+'" data-si="'+si+'">'+(s.t==='N'?n:s.t)+'</button></td>'+
+ '<td class="prev" style="width:52px">'+(p?setTxt(e.id,p):'–')+'</td>'+
+ '<td><input data-f="w" data-xi="'+xi+'" data-si="'+si+'" inputmode="decimal" value="'+esc(s.w)+'" placeholder="0"></td>'+
+ '<td><input data-f="r" data-xi="'+xi+'" data-si="'+si+'" inputmode="numeric" value="'+esc(s.r)+'" placeholder="0"></td>'+
+ '<td class="rm" style="width:38px" id="rm-'+xi+'-'+si+'">'+rmTxt(e.id,s)+'</td>'+
+ '<td style="width:38px">'+(DB.active.prep?'':'<button class="chk" data-act="chk" data-xi="'+xi+'" data-si="'+si+'">✓</button>')+'</td>'+
+ '<td style="width:30px"><button class="xs" data-act="delset" data-xi="'+xi+'" data-si="'+si+'">✕</button></td></tr>'+
+ '<tr><td colspan="7" class="sub"><div class="row sp"><span class="plt" id="pl-'+xi+'-'+si+'">'+pl+'</span><button class="rchip" data-act="setrs" data-xi="'+xi+'" data-si="'+si+'">⏱ vila '+mmss(effRs(e,s,wi))+'</button></div></td></tr>';
+ if(rest&&rest.u&&rest.u===s.u)h+=timerRow();
+ return h}
+
+function vTrain(){
+ const a=DB.active;
+ if(!a){let h=bwCard();const nx=nextTpl();
+  h+=ORDER.map(k=>{const t=TPL[k];
+   return '<div class="card tpl" data-act="start" data-tpl="'+k+'"><div><h3>'+t.name+(DB.plans[k]?'<span class="b" style="background:#10b981">Förberett</span>':'')+'</h3><div class="sm mut">'+planFor(k).map(e=>getEx(e[0]).name.replace(/ \(.*\)/,'')).join(' · ')+'</div></div><span class="mut">›</span></div>'}).join('')+
+  '<div class="card tpl" data-act="start" data-tpl="empty"><div><h3>Tomt pass</h3><div class="sm mut">Lägg till övningar själv</div></div><span class="mut">›</span></div>'+
+  '<p class="sm mut">Nytt pass kopierar senaste passet av samma typ. Varje övning hämtar vikt, reps, vilotid och kommentar från senaste gången du gjorde den, oavsett pass.</p><div class="sm mut">Vill du planera i förväg? Öppna passet, mata in dina värden och tryck på "Spara preliminärt" längst ner. Då sparas planen utan att räknas som ett genomfört pass, och den används nästa gång du startar passet.</div>';
+  return h}
+ let h='';const bw=bwNow();
+ a.ex.forEach(e=>e.sets.forEach(s=>{if(!s.u)s.u=uid()}));
+ a.ex.forEach((e,xi)=>{const def=getEx(e.id);
+  const best=bestOf(e.id,e.sets,bw);let lvl='';
+  if(best&&def.std){const th=thresholds(def,best.kind);const p=posOf(th,best.v);lvl=' · <b>'+lvName(th,best.v,p)+'</b>'}
+  const ls=lastSets(e.id);
+  h+='<div class="card"><div class="row sp"><h3>'+esc(def.name)+'</h3><div class="row"><button class="mv" data-act="mvup" data-xi="'+xi+'"'+(xi===0?' disabled style="opacity:.3"':'')+'>↑</button><button class="mv" data-act="mvdn" data-xi="'+xi+'"'+(xi===a.ex.length-1?' disabled style="opacity:.3"':'')+'>↓</button></div></div>'+
+  '<input class="note" data-f="exnote" data-id="'+e.id+'" placeholder="Kommentar (maskininställning m.m.)" value="'+esc(DB.notes[e.id]||'')+'">'+
+  lastLine(e.id)+
+  (best?'<div class="sm" style="margin-top:4px">'+(best.kind==='kg'?'Bästa 1RM nu '+fmt(best.v,0)+' kg':valTxt(best))+lvl+'</div>':'')+
+  '<table class="sets"><colgroup><col style="width:34px"><col style="width:52px"><col><col><col style="width:38px"><col style="width:38px"><col style="width:30px"></colgroup><tr><th>SET</th><th>FÖRRA</th><th>'+(def.bw?'+KG':'KG')+'</th><th>REPS</th><th>1RM</th><th></th><th></th></tr>';
+  let n=0,wi=0;e.sets.forEach((s,si)=>{if(s.t!=='W')n++;h+=setRow(e,xi,s,si,n,wi,ls);if(s.t==='W')wi++});
+  h+='</table><div class="row wrap" style="margin-top:8px"><button data-act="addset" data-xi="'+xi+'">+ Set</button><button data-act="adddrop" data-xi="'+xi+'">+ Dropset</button>'+(WARM[e.id]?'<button data-act="warm" data-xi="'+xi+'">↻ Uppvärmning</button>':'')+'</div><div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line);text-align:center"><button class="dng" data-act="rmex" data-xi="'+xi+'">Ta bort övningen</button></div></div>'});
+ h+='<button class="big pri" data-act="addex" style="margin-bottom:10px">+ Lägg till övning</button>'+
+ (a.prep?'<button class="big ok" data-act="finish">Spara förberedelse</button><div style="height:10px"></div><button class="big" data-act="discard">Avbryt</button>'+(DB.plans[a.tpl]?'<div style="height:10px"></div><button class="big dng" data-act="prepdel">Ta bort sparad förberedelse</button>':''):'<button class="big ok" data-act="finish">Passet är klart</button>'+(a.tpl?'<div style="height:10px"></div><button class="big" data-act="saveprep" style="background:#fff7e0;border-color:#fcd98a;color:#8a5a00">Spara preliminärt inför nästa pass</button>':'')+'<div style="height:10px"></div><button class="big dng" data-act="discard">Släng pass</button>')+
+ '<p class="sm mut">Tryck på set-numret för att växla typ: set → W (uppvärmning, räknas ej) → D (dropset) → R (restpause). ✕ längst till höger tar bort setet. ⏱ ställer in vilan för just det setet.</p>';
+ return h}
+
+function rowsFor(group){
+ const rows=[];
+ for(const id of allEx()){const def=getEx(id);if(def.g!==group||!def.std)continue;
+  const h=histOf(id);if(!h.length)continue;
+  const pts=h.map(x=>{const th=thresholds(def,x.b.kind);return {p:posOf(th,x.b.v),v:x.b.v,b:x.b,th}});
+  rows.push({id,def,pts})}
+ rows.sort((a,b)=>b.pts.at(-1).p-a.pts.at(-1).p);return rows}
+function levelRow(r){
+ const f=r.pts[0],l=r.pts.at(-1);const n1=lvName(f.th,f.v,f.p),n2=lvName(l.th,l.v,l.p);
+ const pc=p=>((p-1)/5*100);
+ const vals=[f,...(r.pts.length>2?[r.pts.at(-2)]:[]),...(r.pts.length>1?[l]:[])].map(x=>x.b.kind==='reps'?fmt(x.v,0):x.b.kind==='extra'?'+'+fmt(x.v,0):fmt(x.v,0));
+ const unit=l.b.kind==='reps'?' reps':' kg';
+ let mk='';r.pts.forEach((x,i)=>{const c=i===r.pts.length-1?'l':i===0?'f':'m';mk+='<div class="mk '+c+'" style="left:'+pc(x.p)+'%"></div>'});
+ const ln=r.pts.length>1?'<div class="ln" style="left:'+pc(f.p)+'%;width:'+(pc(l.p)-pc(f.p))+'%"></div>':'';
+ return '<div class="lr" data-act="openex" data-id="'+r.id+'"><div class="lrh"><span>'+esc(r.def.name)+'</span><span class="r">'+(n1!==n2&&r.pts.length>1?n1+' → <b>'+n2+'</b>':'<b>'+n2+'</b>')+' <span class="mut">'+vals.join(' → ')+unit+'</span></span></div><div class="scale"><i></i><i></i><i></i><i></i><i></i></div><div class="sw">'+ln+mk+'</div></div>'}
+const legend='<div class="legend">'+LV.map(l=>'<div>'+l+'</div>').join('')+'</div>';
+function vStyrka(){
+ const bw=refBw();let h='<div class="sm mut" style="margin-bottom:8px">Nivåer för män, omräknade till din vikt just nu ('+fmt(bw)+' kg, 7-dagarssnitt). Källa: Strength Level. ○ första pass, ● senaste. Tryck på en rad för historik.</div>';
+ const all=[];
+ for(const [g,t] of [['push','Push-övningar'],['pull','Pull-övningar']]){const rows=rowsFor(g);all.push(...rows);
+  h+='<div class="card"><h3>'+t+'</h3>'+legend+(rows.length?rows.map(levelRow).join(''):'<div class="mut">Ingen data än.</div>')+'</div>'}
+ const near=all.map(r=>{const l=r.pts.at(-1);if(l.p>=5)return null;const i=Math.floor(l.p)-1;if(i<0)return null;const fr=l.p-Math.floor(l.p);
+  return {r,fr,need:l.th[i+1],lv:LV[i+1],unit:l.b.kind==='reps'?'reps':'kg',cur:l.v}}).filter(x=>x&&x.fr>=.6).sort((a,b)=>b.fr-a.fr);
+ h+='<div class="card"><h3>Nära nästa nivå</h3>'+(near.length?near.map(x=>'<div class="row sp sm" style="padding:4px 0"><span>'+esc(x.r.def.name)+'</span><span><b>'+x.lv+'</b> vid '+fmt(x.need,0)+' '+x.unit+' <span class="mut">(nu '+fmt(x.cur,0)+')</span></span></div>').join(''):'<div class="mut sm">Inga över 60 % av vägen ännu.</div>')+'</div>';
+ h+='<div class="card"><h3>Rekord (bästa uppskattade 1RM)</h3><table class="t">'+all.map(r=>{const b=r.pts.reduce((m,x)=>x.b.key>m.b.key?x:m);const hh=histOf(r.id).find(x=>x.b.key===b.b.key);
+  return '<tr><td>'+esc(r.def.name)+'</td><td><b>'+valTxt(b.b)+'</b></td><td class="mut">'+dshow(hh.date)+'</td></tr>'}).join('')+'</table></div>';
+ h+='<p class="sm mut">Epley: 1RM = vikt × (1 + reps/30), uppvärmningsset räknas inte. Tillförlitligast vid 3–10 reps, överskattar vid 15+. Nivåtabellen är Strength Levels värden för 62,7 kg och räknas om efter ditt aktuella 7-dagarssnitt (ungefärlig skalning), så nivåerna ändras när din vikt ändras. Pull up med reps skalas inte.</p>';
+ return h}
+
+function vOvn(){
+ const ids=allEx().filter(id=>histOf(id).length);if(!exSel||!ids.includes(exSel))exSel=ids[0];
+ let h='<select data-f="exsel">'+ids.map(id=>'<option value="'+id+'"'+(id===exSel?' selected':'')+'>'+esc(getEx(id).name)+'</option>').join('')+'</select>';
+ if(!exSel)return h+'<p class="mut">Ingen data än.</p>';
+ const def=getEx(exSel),hs=histOf(exSel);const l=hs.at(-1);
+ let lv='';if(def.std){const th=thresholds(def,l.b.kind);const p=posOf(th,l.b.v);lv=lvName(th,l.b.v,p)}
+ const rec=hs.reduce((m,x)=>x.b.key>m.b.key?x:m);
+ h+='<div class="row" style="margin:10px 0"><div class="stat"><b>'+valTxt(l.b)+'</b><span class="sm mut">Senaste</span></div><div class="stat"><b>'+valTxt(rec.b)+'</b><span class="sm mut">Rekord</span></div><div class="stat"><b>'+(lv||'–')+'</b><span class="sm mut">Nivå</span></div></div>';
+ h+='<div class="card"><h3>'+(l.b.kind==='reps'?'Reps':'Uppskattad 1RM (kg)')+' över tid</h3>'+lineChart([{pts:hs.map(x=>[x.t,x.b.v]),c:'#4c8dff',dots:1}])+'</div>';
+ h+='<div class="card"><h3>Bästa set per pass</h3><table class="t"><tr><th>Datum</th><th>Bästa set</th><th>Est. 1RM</th></tr>'+[...hs].reverse().map(x=>'<tr><td>'+dshow(x.date)+'</td><td>'+(def.tare?fmt(num(x.b.s.w))+'+'+def.tare+' kg':def.bw?(num(x.b.s.w)>0?'+'+fmt(num(x.b.s.w))+' kg':'kropp'):fmt(num(x.b.s.w))+' kg')+' × '+x.b.s.r+'</td><td>'+valTxt(x.b)+'</td></tr>').join('')+'</table></div>';
+ return h}
+
+
+/* ===================== Mjukstart-schema ===================== */
+const RAMP_START='2026-12-28';
+const STEP={chest_fly:5,barbell_curl:2.5,lat_raise:1,leg_ext:5,hip_thrust:5,db_bench:2.5,pullup:1,pushdown:5,leg_curl:2.5,leg_press:5,row:5,lat_pulldown:5,rev_pec:2.5};
+const LEGS=['leg_ext','hip_thrust','leg_curl','leg_press'];
+const RAMP=[
+ {n:1,start:'2026-12-28',title:'Vecka 1 – väck kroppen',days:[['Mån','push_light'],['Ons','pull_light'],['Fre','push_light']],f:.6,fl:0,sets:2,legsets:0,reps:12,pu:0,
+  tip:'Inga benövningar. 2 set per övning, ca 60 % av dina senaste vikter, 12 reps och sluta med minst 4 reps kvar i tanken. Inga dropsets.'},
+ {n:2,start:'2027-01-04',title:'Vecka 2 – ben tillbaka i liten dos',days:[['Mån','push'],['Ons','pull'],['Fre','push_light']],f:.7,fl:.5,sets:2,legsets:1,reps:12,pu:0,
+  tip:'De tunga passen är tillbaka men med 2 set (ben 1 set, ca 50 %). Benpress och leg curl: grunt djup, inget obehag i baksida lår. Inga dropsets.'},
+ {n:3,start:'2027-01-11',title:'Vecka 3 – fyra pass',days:[['Mån','push'],['Ons','pull'],['Fre','push_light'],['Lör','pull_light']],f:.8,fl:.65,sets:3,legsets:2,reps:11,pu:.4,
+  tip:'Rotationen Push, Pull, Push light, Pull light igång. 3 set (ben 2 set, ca 65 %). Fortfarande 3 reps kvar i tanken, inga dropsets.'},
+ {n:4,start:'2027-01-18',title:'Vecka 4 – nästan fullt',days:[['Mån','push'],['Ons','pull'],['Fre','push_light'],['Lör','pull_light']],f:.9,fl:.8,sets:99,legsets:2,reps:10,pu:.7,
+  tip:'Full setvolym på överkropp, ben 2 set (ca 80 %). Dropsets får komma tillbaka i sista setet på sidolyft och curl. Ben ökar max 5 kg per steg.'},
+ {n:5,start:'2027-01-25',title:'Vecka 5 – tillbaka i vanligt läge',days:[['Mån','push'],['Ons','pull'],['Fre','push_light'],['Lör','pull_light']],f:1,fl:.9,sets:99,legsets:99,reps:10,pu:1,
+  tip:'Vanliga set. Börja jobba med dubbel progression igen. Ben på ca 90 % av tidigare vikt – höj 5 kg per pass tills du är tillbaka.'}];
+function baseOf(id){
+ const ss=[...DB.sessions].filter(x=>x.date<RAMP_START).sort((a,b)=>b.start-a.start);
+ for(const x of ss){const e=x.ex.find(y=>y.id===id);if(!e)continue;const ws=e.sets.filter(t=>t.done&&t.t!=='W'&&num(t.r));
+  if(ws.length)return {w:Math.max(...ws.map(t=>num(t.w))),n:ws.length}}
+ return null}
+function rampPlan(wk,tk){
+ const W=RAMP[wk-1];const out=[];
+ for(const [id,n] of TPL[tk].ex){
+  const leg=LEGS.includes(id);if(leg&&W.legsets===0)continue;
+  const cnt=Math.min(n,leg?W.legsets:W.sets);if(cnt<=0)continue;
+  const b=baseOf(id);const def=getEx(id);const st=STEP[id]||2.5;
+  let w='';
+  if(b){if(def.bw)w=Math.round(b.w*W.pu/st)*st;else w=Math.round(b.w*(leg?W.fl:W.f)/st)*st;
+   if(w<=0)w='';else w=String(w)}
+  const reps=def.bw?[6,6,7,8,8][wk-1]:(id==='leg_press'?Math.max(12,W.reps):W.reps);
+  const sets=[];for(let i=0;i<cnt;i++)sets.push({t:'N',w,r:String(reps)});
+  if(WARM[id]&&num(w)>0)sets.unshift(...warmFor(id,num(w)).map(x=>({t:'W',w:x.w,r:x.r})));
+  out.push({id,sets})}
+ return out}
+function rampSummary(wk,tk){
+ return rampPlan(wk,tk).map(e=>{const ws=e.sets.filter(x=>x.t!=='W');const w=ws[0].w;
+  return '<div class="sm" style="padding:1px 0">'+esc(getEx(e.id).name)+' <span class="mut">'+ws.length+'×'+ws[0].r+' · '+(getEx(e.id).bw?(w?'+'+fmt(num(w))+' kg':'kroppsvikt'):(w?fmt(num(w))+' kg':'välj en lätt vikt'))+'</span></div>'}).join('')}
+function vSchema(){
+ const todayS=today();
+ let h='<div class="card"><h3>Mjukstart efter uppehåll</h3><div class="sm" style="margin-top:6px">Du tränade senast i början av november (ca 7 veckor). Schemat bygger upp volym och vikt i fem veckor för minimal träningsvärk. Vikterna räknas från dina senaste pass före 28 dec.</div>'+
+ '<ul class="sm" style="padding-left:18px;margin:8px 0 0"><li><b>Kvar i tanken:</b> sluta alltid 3–4 reps före failure de första veckorna.</li><li><b>Värk:</b> träningsvärk toppar 1–3 dygn efter passet. Är du ordentligt öm efter 3 dagar: kör veckan igen i stället för att öka.</li><li><b>Baksida lår:</b> vänster baksida lår är känslig. Avbryt benpress/leg curl vid obehag, ökar max 5 kg per steg, aldrig vikt och djup samtidigt.</li><li><b>Uppvärmning:</b> 5–10 min promenad eller cykel, och lätta set före första riktiga setet.</li><li><b>Återhämtning:</b> sov 7–9 h, ät proteinrikt (ca 1,6–2 g/kg), minst en vilodag mellan pass som tar samma muskler.</li></ul></div>';
+ for(const W of RAMP){const end=new Date(new Date(W.start+'T12:00').getTime()+6*864e5).toISOString().slice(0,10);const cur=todayS>=W.start&&todayS<=end;
+  const tpls=[...new Set(W.days.map(d=>d[1]))];
+  h+='<div class="card"'+(cur?' style="border:2px solid var(--ac)"':'')+'><div class="row sp"><h3>'+W.title+'</h3>'+(cur?'<span class="b" style="background:var(--ac);color:#fff;border-radius:99px;font-size:11px;padding:2px 8px">Nu</span>':'')+'</div>'+
+  '<div class="sm mut">'+dshow(W.start)+' – '+dshow(end)+' · '+W.days.map(d=>d[0]).join(', ')+'</div><div class="sm" style="margin:6px 0">'+W.tip+'</div>';
+  for(const [d,tk] of W.days)h+='<div style="margin-top:8px"><b>'+d+' – '+TPL[tk].name+'</b></div>'+(W.days.findIndex(x=>x[1]===tk)===W.days.findIndex(x=>x[0]===d)?rampSummary(W.n,tk):'<div class="sm mut">Samma som ovan</div>');
+  h+='<div class="row wrap" style="margin-top:10px">'+tpls.map(tk=>'<button data-act="rampplan" data-wk="'+W.n+'" data-tpl="'+tk+'">Förbered '+TPL[tk].name+'</button>').join('')+'</div></div>'}
+ h+='<p class="sm mut">"Förbered" lägger veckans plan som preliminär inför det passet. Öppna sedan passet under Träna, så är vikter, reps och set redan ifyllda. Du kan ändra allt innan du startar.</p>';
+ return h}
+
+function vVikt(){
+ const b=[...DB.bodyweights].sort((a,c)=>a.d<c.d?-1:1);
+ const avg=bwAvg();let prev=null;if(b.length){const last=new Date(b.at(-1).d+'T12:00').getTime();const xs=b.filter(e=>{const t=new Date(e.d+'T12:00').getTime();return t<=last-7*864e5&&t>last-14*864e5});if(xs.length)prev=xs.reduce((s,e)=>s+e.kg,0)/xs.length}
+ const roll=b.map((e,i)=>[new Date(e.d+'T12:00').getTime(),bwAvg(i)]);
+ return '<div class="card"><div class="row"><input type="date" id="bd" value="'+today()+'"><input id="bk" inputmode="decimal" placeholder="kg"></div><div class="row" style="margin-top:8px"><input id="bn" placeholder="Kommentar (valfri)"><button class="pri" data-act="addbw">Spara</button></div><div class="sm mut" style="margin-top:6px">Väg dig på morgonen efter toa och före frukost.</div></div>'+
+ (b.length?'<div class="row"><div class="stat"><b>'+fmt(avg,2)+'</b><span class="sm mut">7-dagarssnitt</span></div><div class="stat"><b>'+(prev?(avg-prev>=0?'+':'')+fmt(avg-prev,2):'–')+'</b><span class="sm mut">mot veckan före</span></div><div class="stat"><b>'+fmt(67.5-avg,1)+'</b><span class="sm mut">kvar till 67,5</span></div></div>':'')+
+ '<div class="card" style="margin-top:10px"><h3>Utveckling</h3>'+lineChart([{pts:b.map(e=>[new Date(e.d+'T12:00').getTime(),e.kg]),c:'#6b7280',dots:1,w:1},{pts:roll,c:'#4c8dff',w:2.5}],{goal:67.5,dec:1})+'<div class="sm mut">Grå = daglig vikt, blå = 7-dagarssnitt. Mål +0,15–0,3 kg/vecka. Står snittet still 2–3 veckor: +100–150 kcal. Över ca 0,4 kg/vecka: dra ner något.</div></div>'+
+ '<div class="card"><table class="t">'+[...b].reverse().map(e=>'<tr><td>'+dshow(e.d)+'</td><td><b>'+fmt(e.kg,2)+' kg</b></td><td class="mut">'+esc(e.note||'')+'</td><td style="text-align:right"><button class="lnk dng" data-act="delbw" data-d="'+e.d+'">✕</button></td></tr>').join('')+'</table></div>'}
+
+function vHist(){
+ const ss=[...DB.sessions].sort((a,b)=>b.start-a.start);
+ return (ss.length?ss.map(s=>{const open=openHist[s.id];const dur=s.end?Math.round((s.end-s.start)/60000):0;
+  const vol=s.ex.reduce((t,e)=>t+e.sets.filter(x=>x.t!=='W').reduce((u,x)=>u+num(x.w)*num(x.r),0),0);
+  return '<div class="card"><div class="row sp" data-act="togh" data-id="'+s.id+'" style="cursor:pointer"><div><h3>'+esc(TPL[s.tpl]?.name||'Eget pass')+'</h3><div class="sm mut">'+dshow(s.date)+(dur>0&&dur<400?' · '+dur+' min':'')+' · '+s.ex.length+' övningar · '+fmt(vol,0)+' kg volym</div></div><span class="mut">'+(open?'▾':'▸')+'</span></div>'+
+  (open?(s.note?'<div class="sm mut">'+esc(s.note)+'</div>':'')+s.ex.map(e=>'<div style="margin-top:8px"><b>'+esc(getEx(e.id).name)+'</b><div class="sm mut">'+e.sets.map(x=>(x.t!=='N'?x.t+' ':'')+setTxt(e.id,x)).join(' · ')+'</div></div>').join('')+'<div style="margin-top:10px"><button class="dng" data-act="dels" data-id="'+s.id+'">Ta bort pass</button></div>':'')+'</div>'}).join(''):'<p class="mut">Inga pass än.</p>')}
+
+function vMer(){
+ const np='Notification' in window?Notification.permission:'saknas';
+ return '<div class="card"><h3>Timer och ljud i bakgrunden</h3><div class="sm mut" style="margin:4px 0 8px">Låt skärmen vara på under passet (appen försöker hålla den tänd). Lägg appen på startskärmen via Chrome-menyn ⋮ → "Lägg till på startskärmen" så beter den sig mer som en riktig app. Tillåt notiser för att få en signal även om ljudet stoppas.</div><div class="row"><button data-act="notif">Notiser: '+np+'</button><button data-act="testsound">Testa ljud</button></div></div>'+
+ '<div class="card"><h3>Importera från Strong</h3><div class="sm mut" style="margin:4px 0 8px">Klistra in ett pass i Strongs textformat (ett pass åt gången).</div><textarea id="imp" placeholder="Klistra in här"></textarea><div class="row" style="margin-top:8px"><select id="imptpl"><option value="">Passtyp: gissa</option>'+ORDER.map(k=>'<option value="'+k+'">'+TPL[k].name+'</option>').join('')+'</select><button class="pri" data-act="import">Importera</button></div></div>'+
+ '<div class="card"><h3>Säkerhetskopia</h3><div class="row wrap" style="margin-top:8px"><button data-act="expjson">Ladda ner JSON</button><button data-act="expcsv">Ladda ner CSV</button><button data-act="impjson">Läs in JSON</button><input type="file" id="jf" accept=".json" style="display:none"></div><div class="sm mut" style="margin-top:6px">Datan finns bara i den här webbläsaren – ta en kopia ibland.</div></div>'+
+ '<div class="card"><button class="dng" data-act="reset">Återställ allt till startdata</button></div>'}
+
+/* ===================== Import / export ===================== */
+function findEx(name){const n=name.toLowerCase().replace(/\(.*?\)/g,'').trim();
+ for(const id of allEx()){const d=getEx(id);if(d.name.toLowerCase().replace(/\(.*?\)/g,'').trim()===n||(d.al||[]).includes(n)||(d.al||[]).includes(name.toLowerCase().trim()))return id}
+ const id='c_'+n.replace(/[^a-z0-9åäö]+/g,'_');if(!DB.custom[id])DB.custom[id]={name:name.trim(),g:/pull|row|curl|lat/i.test(name)?'pull':'push',tare:0,rest:90,al:[n]};return id}
+function parseStrong(txt,tplSel){
+ const nz=txt.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(nz.length<2)throw 'Hittar inget pass.';
+ const name=nz[0];let date=today(),start=Date.now(),i=1;
+ const d=Date.parse(nz[1].replace(' at ',' ').replace(/(\d)(st|nd|rd|th)/,'$1'));
+ if(!isNaN(d)){const dt=new Date(d);date=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');start=d;i=2}
+ const ex=[];let cur=null;
+ for(const ln of nz.slice(i)){
+  const m=ln.match(/^(?:set\s*)?(\w+)?\s*[:.\-]?\s*([\d.,]+)\s*(?:kg|lbs?)?\s*[×xX]\s*(\d+)/i);
+  if(m){if(!cur)continue;cur.sets.push({t:/^w/i.test(m[1]||'')?'W':/^d/i.test(m[1]||'')?'D':'N',w:String(num(m[2])),r:m[3],done:1});continue}
+  const m2=ln.match(/^set\s*\d+\s*[:.]?\s*(\d+)\s*reps?/i);
+  if(m2){if(cur)cur.sets.push({t:'N',w:'',r:m2[1],done:1});continue}
+  if(/^(note|notes|timer|rest)/i.test(ln)||/^\d+:\d+/.test(ln))continue;
+  cur={id:findEx(ln),sets:[]};ex.push(cur)}
+ const good=ex.filter(e=>e.sets.length);if(!good.length)throw 'Inga set hittades – kontrollera formatet.';
+ const tpl=tplSel||(/light/i.test(name)?(/pull/i.test(name)?'pull_light':'push_light'):/pull/i.test(name)?'pull':/push/i.test(name)?'push':'');
+ DB.sessions.push({id:'i'+Date.now(),date,start,end:start+3600e3,tpl,bw:bwNow(),note:'Importerat: '+name,ex:good});save();
+ return good.length+' övningar, '+good.reduce((t,e)=>t+e.sets.length,0)+' set'}
+function dl(name,txt,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime}));a.download=name;a.click()}
+
+/* ===================== Vilotimer, ljud, bakgrund ===================== */
+let rest=DB.rt&&DB.rt.end>Date.now()-8000?DB.rt:null; // {end,total,name,done,sched}
+let actx=null,sched=[],keep=null,wl=null;
+function ctx(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume()}catch(e){}return actx}
+function chime(t0){ // kort tvåtonsljud (ding-dong), planeras på ljudklockan
+ const c=actx;const tones=[[880,0],[1175,.18],[880,.55],[1175,.73]];
+ for(const [f,off] of tones){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(c.destination);
+  const t=t0+off;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.start(t);o.stop(t+.2);sched.push(o)}}
+function clearSched(){for(const o of sched){try{o.stop()}catch(e){}}sched=[]}
+function silentWav(){const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer);const w=(o,s)=>{for(let i=0;i<s.length;i++)b[o+i]=s.charCodeAt(i)};
+ w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function keepAlive(on){ // tyst, loopande ljud + mediasession håller sidan vid liv i bakgrunden
+ try{if(on){if(!keep){keep=new Audio(silentWav());keep.loop=true;keep.volume=.01}keep.play().catch(()=>{});
+  if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'Vila – '+(rest?.name||''),artist:'Träningslogg'})}}
+  else if(keep)keep.pause()}catch(e){}}
+function scheduleBeep(){clearSched();if(!rest||rest.done)return;const c=ctx();
+ rest.sched=!!c&&c.state==='running';if(rest.sched)chime(c.currentTime+Math.max(0,(rest.end-Date.now())/1000))}
+function startRest(sec,name,u){rest={end:Date.now()+sec*1000,total:sec,name,done:0,u};DB.rt=rest;save();ctx();keepAlive(true);scheduleBeep();tick()}
+function stopRest(){rest=null;DB.rt=null;clearSched();keepAlive(false);save();render()}
+function notify(){ // fallback: notis + vibration om sidan är dold
+ try{if(navigator.vibrate)navigator.vibrate([300,120,300]);
+  if('Notification' in window&&Notification.permission==='granted'&&document.hidden&&navigator.serviceWorker)
+   navigator.serviceWorker.ready.then(r=>r.showNotification('Vilan är slut',{body:rest?.name||'Dags för nästa set',vibrate:[300,120,300],tag:'rest',renotify:true}))}catch(e){}}
+function askNotif(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
+async function wakeOn(){try{if('wakeLock' in navigator&&!wl)wl=await navigator.wakeLock.request('screen');if(wl)wl.addEventListener('release',()=>{wl=null})}catch(e){}}
+function wakeOff(){try{if(wl)wl.release()}catch(e){}wl=null}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(DB.active)wakeOn();tick()}});
+function tick(){
+ const cl=document.getElementById('clock');cl.textContent=DB.active&&!DB.active.prep?hms((Date.now()-DB.active.start)/1000):'';
+ const el=document.getElementById('rest'),rtop=document.getElementById('rtop');
+ if(rest){
+  const left=(rest.end-Date.now())/1000;let txt;
+  if(left<=0){
+   if(!rest.done){rest.done=1;if(!rest.sched){const c=ctx();if(c&&c.state==='running')chime(c.currentTime+.05)}notify();keepAlive(false)}
+   txt='Dags!';document.title='Dags! · Träningslogg';if(el)el.classList.add('fin')}
+  else{txt=mmss(left);document.title=mmss(left)+' · Vila';if(el){el.classList.remove('fin');document.getElementById('rf').style.width=Math.max(0,left/rest.total*100)+'%'}}
+  if(el){document.getElementById('rt').textContent=txt;document.getElementById('rn').textContent=rest.name||'Vila'}
+  rtop.textContent=left<-60?'':'⏱ '+txt}
+ else{rtop.textContent='';document.title='Träningslogg'}}
+setInterval(tick,250);
+
+/* ===================== Händelser ===================== */
+function parseTime(v){v=String(v).trim();if(v.includes(':')){const[a,b]=v.split(':');return num(a)*60+num(b)}return num(v)}
+document.addEventListener('click',ev=>{
+ const tb=ev.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;menuOpen=false;render();window.scrollTo(0,0);return}
+ const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,xi=+el.dataset.xi,si=+el.dataset.si,A=DB.active;
+ if(a==='menu'){menuOpen=true;render()}
+ else if(a==='menuclose'){if(ev.target.id==='drawer'){menuOpen=false;render()}}
+ else if(a==='start'){startWorkout(el.dataset.tpl);render();window.scrollTo(0,0)}
+ else if(a==='savebwt'){const kg=num(document.getElementById('tbk').value);if(!kg)return;const d=today();
+  if(DB.bodyweights.some(e=>e.d===d)){toast('Vikt för idag är redan sparad');return}
+  DB.bodyweights.push({d,kg,time:'morgon',note:''});save();render();toast('Vikt sparad: '+fmt(kg,2)+' kg')}
+ else if(a==='discard'){if(confirm(A.prep?'Avbryt utan att spara ändringarna?':'Släng pågående pass?'))endWorkout()}
+ else if(a==='finish'){if(A.prep||confirm('Spara passet som klart?'))finishWorkout()}
+ else if(a==='rampplan'){const tk=el.dataset.tpl;if(DB.plans[tk]&&!confirm('Det finns redan en förberedelse för '+TPL[tk].name+'. Ersätta den?'))return;DB.plans[tk]=rampPlan(+el.dataset.wk,tk);save();toast(TPL[tk].name+' förberett (vecka '+el.dataset.wk+')')}
+ else if(a==='saveprep'){if(confirm('Spara det här som preliminär plan för nästa '+TPL[A.tpl].name+'? Passet sparas inte som genomfört.')){DB.plans[A.tpl]=A.ex.map(e=>({id:e.id,sets:e.sets.map(x=>({t:x.t,w:x.w,r:x.r,rs:x.rs}))}));endWorkout();toast('Planen är sparad inför nästa pass')}}
+ else if(a==='prep'){const m=document.getElementById('modal');m.innerHTML='<div class="sheet"><h3 style="margin-bottom:10px">Vilket pass vill du förbereda?</h3><div style="display:grid;gap:8px">'+ORDER.map(k=>'<button data-act="prepstart" data-tpl="'+k+'" style="text-align:left;padding:14px">'+TPL[k].name+(DB.plans[k]?' <span class="sm mut">(har redan en förberedelse)</span>':'')+'</button>').join('')+'</div><div style="height:10px"></div><button class="big" data-act="rcancel">Avbryt</button></div>';m.style.display='flex'}
+ else if(a==='prepstart'){closeRs();startPrep(el.dataset.tpl);render();window.scrollTo(0,0)}
+ else if(a==='prepdel'){if(confirm('Ta bort den sparade förberedelsen?')){delete DB.plans[A.tpl];DB.active=null;save();render()}}
+ else if(a==='rmex'){if(confirm('Ta bort '+getEx(A.ex[xi].id).name+' från passet?')){A.ex.splice(xi,1);save();render()}}
+ else if(a==='ty'){const s=A.ex[xi].sets[si];s.t={N:'W',W:'D',D:'R',R:'N'}[s.t];save();render()}
+ else if(a==='delset'){A.ex[xi].sets.splice(si,1);save();render()}
+ else if(a==='setrs'){openRs(xi,si)}
+ else if(a==='rp'){document.getElementById('rmin').value=Math.floor(+el.dataset.v/60);document.getElementById('rsec').value=+el.dataset.v%60}
+ else if(a==='rcancel'){closeRs()}
+ else if(a==='rsave'||a==='rsaveall'){const sec=Math.max(0,Math.round(num(document.getElementById('rmin').value)*60+num(document.getElementById('rsec').value)));
+  const e=A.ex[rmod.xi];e.sets[rmod.si].rs=sec;if(a==='rsaveall'){e.sets.forEach(s=>{if(s.t!=='W')s.rs=sec});DB.rest[e.id]=sec}closeRs();save();render()}
+ else if(a==='mvup'||a==='mvdn'){const j=a==='mvup'?xi-1:xi+1;if(j>=0&&j<A.ex.length){[A.ex[xi],A.ex[j]]=[A.ex[j],A.ex[xi]];save();render()}}
+ else if(a==='chk'){const e=A.ex[xi],s=e.sets[si];s.done=s.done?0:1;ctx();
+  if(s.done){s.ts=Date.now();const wi=e.sets.slice(0,si).filter(x=>x.t==='W').length;
+   const rs=effRs(e,s,wi);
+   const last=e.sets.every(x=>x.done);if(rs>0)startRest(rs,getEx(e.id).name+(last?' · klar, nästa övning':''),s.u);else{rest=null;DB.rt=null;clearSched();keepAlive(false)}}
+  else{rest=null;DB.rt=null;clearSched();keepAlive(false)}
+  save();render()}
+ else if(a==='addset'||a==='adddrop'){const e=A.ex[xi];const l=[...e.sets].reverse().find(s=>s.t!=='W')||e.sets.at(-1)||{w:'',r:''};
+  const w=a==='adddrop'?String(Math.round(num(l.w)*.6*2)/2):l.w;e.sets.push({u:uid(),t:a==='adddrop'?'D':'N',w,r:l.r,rs:l.rs,done:0});save();render()}
+ else if(a==='warm'){const e=A.ex[xi];e.sets=e.sets.filter(s=>s.t!=='W');const first=e.sets.find(s=>s.t!=='W');
+  if(first)e.sets=warmFor(e.id,num(first.w)).concat(e.sets);save();render()}
+ else if(a==='addex'){openAddEx()}
+ else if(a==='pickex'){const id=el.dataset.id;closeRs();A.ex.push(buildEx(id,3));save();render();window.scrollTo(0,document.body.scrollHeight)}
+ else if(a==='newex'){const v=document.getElementById('nex').value.trim();if(!v)return;const id=findEx(v);closeRs();A.ex.push(buildEx(id,3));save();render();window.scrollTo(0,document.body.scrollHeight)}
+ else if(a==='rest+'){if(rest){rest.end+=15000;rest.total+=15;rest.done=0;document.getElementById('rest')?.classList.remove('fin');DB.rt=rest;save();scheduleBeep();keepAlive(true)}tick()}
+ else if(a==='rest-'){if(rest){rest.end-=15000;rest.total=Math.max(15,rest.total-15);DB.rt=rest;save();scheduleBeep()}tick()}
+ else if(a==='restx'){stopRest()}
+ else if(a==='openex'){exSel=el.dataset.id;tab='ovn';render();window.scrollTo(0,0)}
+ else if(a==='addbw'){const kg=num(document.getElementById('bk').value);if(!kg)return;const d=document.getElementById('bd').value||today();
+  if(DB.bodyweights.some(e=>e.d===d)){toast('Det finns redan en vikt för det datumet – ta bort den först');return}
+  DB.bodyweights.push({d,kg,time:'morgon',note:document.getElementById('bn').value});save();render()}
+ else if(a==='delbw'){DB.bodyweights=DB.bodyweights.filter(e=>e.d!==el.dataset.d);save();render()}
+ else if(a==='togh'){openHist[el.dataset.id]=!openHist[el.dataset.id];render()}
+ else if(a==='dels'){if(confirm('Ta bort passet permanent?')){DB.sessions=DB.sessions.filter(s=>s.id!==el.dataset.id);save();render()}}
+ else if(a==='notif'){try{Notification.requestPermission().then(()=>render())}catch(e){alert('Notiser stöds inte här')}}
+ else if(a==='testsound'){const c=ctx();if(c){chime(c.currentTime+.05);if(navigator.vibrate)navigator.vibrate(200)}}
+ else if(a==='import'){try{const m=parseStrong(document.getElementById('imp').value,document.getElementById('imptpl').value);toast('Importerade '+m);tab='hist';render()}catch(e){alert(e)}}
+ else if(a==='expjson')dl('traningslogg.json',JSON.stringify(DB,null,1),'application/json');
+ else if(a==='expcsv'){const rows=[['datum','pass','ovning','set','typ','vikt','reps','e1rm']];
+  for(const s of DB.sessions)for(const e of s.ex)e.sets.forEach((x,i)=>{const r=e1(e.id,x,s.bw||bwNow());rows.push([s.date,s.tpl,getEx(e.id).name,i+1,x.t,x.w,x.r,r?fmt(r.v,1):''])});
+  dl('traningslogg.csv',rows.map(r=>r.join(';')).join('\n'),'text/csv')}
+ else if(a==='impjson')document.getElementById('jf').click();
+ else if(a==='reset'){if(confirm('Detta raderar ALL din data. Fortsätt?')){DB=seed();save();stopRest();tab='train';render()}}
+});
+let rmod=null;
+function openRs(xi,si){const e=DB.active.ex[xi],s=e.sets[si];const wi=e.sets.slice(0,si).filter(x=>x.t==='W').length;const v=effRs(e,s,wi);rmod={xi,si};
+ const pre=[30,60,90,120,150,180,240].map(x=>'<button data-act="rp" data-v="'+x+'">'+mmss(x)+'</button>').join('');
+ const m=document.getElementById('modal');
+ m.innerHTML='<div class="sheet"><h3 style="margin-bottom:10px">Vila efter detta set</h3><div class="row"><div style="flex:1"><div class="sm mut">Minuter</div><input id="rmin" type="number" inputmode="numeric" min="0" value="'+Math.floor(v/60)+'"></div><div style="font-size:28px;padding-top:18px">:</div><div style="flex:1"><div class="sm mut">Sekunder</div><input id="rsec" type="number" inputmode="numeric" min="0" max="59" value="'+(v%60)+'"></div></div>'+
+ '<div class="row wrap" style="margin:12px 0">'+pre+'</div><button class="big pri" data-act="rsave">Spara för detta set</button><div style="height:8px"></div><button class="big" data-act="rsaveall">Spara för alla set i övningen</button><div style="height:8px"></div><button class="big" data-act="rcancel">Avbryt</button></div>';
+ m.style.display='flex'}
+function openAddEx(){
+ const used=DB.active.ex.map(e=>e.id);const m=document.getElementById('modal');
+ const btn=id=>'<button data-act="pickex" data-id="'+id+'" style="text-align:left;padding:14px;'+(used.includes(id)?'opacity:.5':'')+'">'+esc(getEx(id).name)+(used.includes(id)?' <span class="sm mut">(redan i passet)</span>':'')+'</button>';
+ const grp=(g,t)=>'<div class="sm mut" style="margin:10px 0 4px">'+t+'</div><div style="display:grid;gap:6px">'+allEx().filter(id=>getEx(id).g===g).map(btn).join('')+'</div>';
+ m.innerHTML='<div class="sheet" style="max-height:85vh;overflow:auto"><h3>Lägg till övning</h3>'+grp('push','Push')+grp('pull','Pull')+
+ '<div class="sm mut" style="margin:14px 0 4px">Ny övning</div><div class="row"><input id="nex" placeholder="Namn på ny övning"><button class="pri" data-act="newex">Lägg till</button></div><div style="height:10px"></div><button class="big" data-act="rcancel">Avbryt</button></div>';
+ m.style.display='flex'}
+function closeRs(){document.getElementById('modal').style.display='none';rmod=null}
+document.addEventListener('focusin',ev=>{if(ev.target.id==='rmin'||ev.target.id==='rsec')ev.target.select()});
+document.addEventListener('input',ev=>{
+ const t=ev.target,f=t.dataset.f;if(!f)return;
+ if(f==='w'||f==='r'){const xi=+t.dataset.xi,si=+t.dataset.si,e=DB.active.ex[xi],s=e.sets[si];s[f]=t.value;save();
+  const rm=document.getElementById('rm-'+xi+'-'+si);if(rm)rm.textContent=rmTxt(e.id,s);
+  const pl=document.getElementById('pl-'+xi+'-'+si);if(pl)pl.textContent=platesTxt(e.id,s)}
+ else if(f==='note'){DB.active.note=t.value;save()}
+ else if(f==='exnote'){DB.notes[t.dataset.id]=t.value;save()}});
+document.addEventListener('change',ev=>{
+ const t=ev.target;
+ if(t.dataset.f==='exsel'){exSel=t.value;render()}
+ if(t.id==='jf'&&t.files[0]){t.files[0].text().then(x=>{try{const d=JSON.parse(x);if(!d.sessions)throw 0;if(confirm('Ersätt nuvarande data med filen?')){DB=d;DB.rest=DB.rest||{};DB.notes=DB.notes||{};save();render()}}catch(e){alert('Ogiltig fil')}})}});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(DB.active)wakeOn();
+render();
+</script>
+</body>
+</html>
