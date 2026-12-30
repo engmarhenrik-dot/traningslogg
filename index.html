@@ -77,7 +77,7 @@ svg text{fill:var(--mut);font-size:10px}
 </style>
 </head>
 <body>
-<div id="top"><button class="ham" data-tab="train" aria-label="Startsidan">🏠</button><button class="ham" data-act="menu" aria-label="Meny">☰</button><div class="ttl" id="ttl"></div><div class="clk"><span id="rtop"></span><span id="clock"></span></div></div>
+<div id="top"><button class="ham" data-act="home" aria-label="Startsidan">🏠</button><button class="ham" data-act="menu" aria-label="Meny">☰</button><div class="ttl" id="ttl"></div><div class="clk"><span id="rtop"></span><span id="clock"></span></div></div>
 <div id="drawer" data-act="menuclose"><nav id="nav"></nav></div>
 <div id="app"></div>
 <div id="modal"></div>
@@ -257,7 +257,7 @@ function lineChart(series,o={}){
  s+='<text x="'+pl+'" y="'+(H-4)+'">'+d(x0)+'</text><text x="'+(W-pr-30)+'" y="'+(H-4)+'">'+d(x1)+'</text></svg>';return s}
 
 /* ===================== Vyer ===================== */
-let tab='train',exSel=null,openHist={},menuOpen=false;
+let homeView=false,tab='train',exSel=null,openHist={},menuOpen=false;
 const TABS=[['train','Träna'],['schema','Schema'],['styrka','Styrka'],['ovn','Övningar'],['vikt','Vikt'],['hist','Historik'],['mer','Mer']];
 const $app=document.getElementById('app'),$nav=document.getElementById('nav');
 function render(){
@@ -284,7 +284,8 @@ function setRow(e,xi,s,si,n,wi,ls){
 
 function vTrain(){
  const a=DB.active;
- if(!a){let h=bwCard();const nx=nextTpl();
+ if(!a||homeView){let h=bwCard();const nx=nextTpl();
+  if(a)h+='<div class="card tpl" data-act="resume" style="border:2px solid var(--ac)"><div><h3>Pågående pass'+(a.prep?' (förberedelse)':'')+': '+(tplName(a.tpl)||'Tomt pass')+'</h3><div class="sm mut">Tryck för att fortsätta</div></div><span class="mut">›</span></div>';
   h+=ORDER.map(k=>{const t=TPL[k];
    return '<div class="card tpl" data-act="start" data-tpl="'+k+'"><div><h3>'+t.name+(DB.plans[k]?'<span class="b" style="background:#10b981">Förberett</span>':'')+'</h3><div class="sm mut">'+planFor(k).map(e=>getEx(e[0]).name.replace(/ \(.*\)/,'')).join(' · ')+'</div></div><span class="mut">›</span></div>'}).join('')+
   '<div class="card tpl" data-act="start" data-tpl="empty"><div><h3>Tomt pass</h3><div class="sm mut">Lägg till övningar själv</div></div><span class="mut">›</span></div>'+
@@ -499,11 +500,13 @@ setInterval(tick,250);
 /* ===================== Händelser ===================== */
 function parseTime(v){v=String(v).trim();if(v.includes(':')){const[a,b]=v.split(':');return num(a)*60+num(b)}return num(v)}
 document.addEventListener('click',ev=>{
- const tb=ev.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;menuOpen=false;render();window.scrollTo(0,0);return}
+ const tb=ev.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;homeView=false;menuOpen=false;render();window.scrollTo(0,0);return}
  const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,xi=+el.dataset.xi,si=+el.dataset.si,A=DB.active;
  if(a==='menu'){menuOpen=true;render()}
+ else if(a==='home'){tab='train';homeView=true;menuOpen=false;render();window.scrollTo(0,0)}
+ else if(a==='resume'){homeView=false;render();window.scrollTo(0,0)}
  else if(a==='menuclose'){if(ev.target.id==='drawer'){menuOpen=false;render()}}
- else if(a==='start'){startWorkout(el.dataset.tpl);render();window.scrollTo(0,0)}
+ else if(a==='start'){if(DB.active&&!confirm('Du har ett pågående pass. Släng det och starta ett nytt?'))return;homeView=false;startWorkout(el.dataset.tpl);render();window.scrollTo(0,0)}
  else if(a==='savebwt'){const kg=num(document.getElementById('tbk').value);if(!kg)return;const d=today();
   if(DB.bodyweights.some(e=>e.d===d)){toast('Vikt för idag är redan sparad');return}
   DB.bodyweights.push({d,kg,time:'morgon',note:''});save();render();toast('Vikt sparad: '+fmt(kg,2)+' kg')}
