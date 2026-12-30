@@ -111,12 +111,12 @@ const EX0={
  incline_db:{name:'Lutande hantelpress (30°)',g:'push',tare:0,rest:120,al:['incline dumbbell press','incline bench press (dumbbell)','incline press']},
  rev_pec:{name:'Reverse pec deck',g:'pull',tare:0,rest:60,al:['reverse fly','reverse pec deck','rear delt fly']}};
 // Nytt upplägg: Push (bröst/axlar), Pull (rygg), Ben (+ lite armar sist). Listan används första gången, sedan kopieras senaste passet.
-const TPL_OLD={push:'Push (äldre upplägg)',pull:'Pull (äldre upplägg)',push_light:'Push light (äldre)',pull_light:'Pull light (äldre)'};
+const TPL_OLD={push:'Push (äldre upplägg)',pull:'Pull (äldre upplägg)',push_light:'Push light (äldre)',pull_light:'Pull light (äldre)',push2:'Push (äldre upplägg)',pull2:'Pull (äldre upplägg)',legs:'Ben (äldre upplägg)'};
 const TPL={
- push2:{name:'Push',ex:[['db_bench',3],['incline_db',3],['chest_fly',3],['lat_raise',4]]},
- pull2:{name:'Pull',ex:[['pullup',3],['lat_pulldown',3],['row',3],['rev_pec',3]]},
- legs:{name:'Ben',ex:[['leg_press',3],['leg_curl',3],['leg_ext',3],['hip_thrust',3],['barbell_curl',2],['pushdown',2]]}};
-const ORDER=['push2','pull2','legs'];
+ push3:{name:'Push',ex:[['chest_fly',2],['lat_raise',2]]},
+ pull3:{name:'Pull',ex:[['pullup',2],['row',2],['lat_raise',2]]},
+ legs3:{name:'Ben',ex:[['leg_press',1],['leg_curl',1],['leg_ext',1],['hip_thrust',1]]}};
+const ORDER=['push3','pull3','legs3'];
 const tplName=k=>TPL[k]?.name||TPL_OLD[k]||'Eget pass';
 
 /* ===================== Data ===================== */
@@ -140,7 +140,8 @@ let DB;try{DB=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!DB)DB=seed();
 DB.rest=DB.rest||{};DB.notes=DB.notes||{};DB.settings=DB.settings||{};DB.plans=DB.plans||{};
 const save=()=>localStorage.setItem(LS,JSON.stringify(DB));
-if(DB.v!==3){DB.sessions=DB.sessions.filter(x=>x.id!=='s1'&&x.id!=='s2').concat(seedSessions());DB.v=3;save()}
+if(!DB.v||DB.v<3){DB.sessions=DB.sessions.filter(x=>x.id!=='s1'&&x.id!=='s2').concat(seedSessions());DB.v=3;save()}
+if(DB.v<4){['push2','pull2','legs'].forEach(k=>delete DB.plans[k]);DB.settings.stage=DB.settings.stage||1;DB.v=4;save()}
 const getEx=id=>EX0[id]||DB.custom[id]||{name:id,g:'push',tare:0,rest:90};
 const allEx=()=>Object.keys(EX0).concat(Object.keys(DB.custom));
 const restOf=id=>DB.rest[id]??165; // standard 2:45
@@ -204,7 +205,7 @@ function lastOf(id){ // senaste gången övningen gjordes, oavsett pass
 function lastSets(id){const l=lastOf(id);return l?l.sets.filter(s=>s.done&&s.t!=='W'):[]}
 function lastLine(id){const l=lastOf(id);if(!l)return '';const ss=l.sets.filter(s=>s.done&&s.t!=='W');
  return '<div class="sm mut" style="margin-top:6px">Senast '+dshow(l.date)+': '+ss.map(x=>setTxt(id,x)).join(' · ')+'</div>'}
-function nextTpl(){const l=[...DB.sessions].sort((a,b)=>b.start-a.start)[0];const i=l?ORDER.indexOf(l.tpl):-1;return ORDER[(i+1)%4]}
+function nextTpl(){const l=[...DB.sessions].sort((a,b)=>b.start-a.start)[0];const i=l?ORDER.indexOf(l.tpl):-1;return ORDER[(i+1)%ORDER.length]}
 function planFor(tk){ // [[id, antalSet]] från senaste pass av samma typ, annars mallen
  const last=[...DB.sessions].filter(s=>s.tpl===tk).sort((a,b)=>b.start-a.start)[0];
  if(last)return last.ex.map(e=>[e.id,e.sets.filter(s=>s.t!=='W').length||1]);
@@ -220,10 +221,11 @@ function buildEx(id,n){
  if(WARM[id]&&first&&num(first.w)>0)sets=warmFor(id,num(first.w)).concat(sets);
  return {id,sets}}
 function cloneEx(pl){return pl.map(e=>({id:e.id,sets:e.sets.map(x=>({u:uid(),t:x.t,w:x.w,r:x.r,rs:x.rs,done:0}))}))}
-function startWorkout(tk){const pl=DB.plans[tk];
+function firstPlan(tk){return TPL[tk]&&!DB.sessions.some(x=>x.tpl===tk)?rampPlan(DB.settings.stage||1,tk):null}
+function startWorkout(tk){const pl=DB.plans[tk]||firstPlan(tk);
  DB.active={tpl:tk==='empty'?'':tk,start:Date.now(),note:'',ex:pl?cloneEx(pl):tk==='empty'?[]:planFor(tk).map(([id,n])=>buildEx(id,n))};
- if(pl)delete DB.plans[tk];save();wakeOn();askNotif()}
-function startPrep(tk){const pl=DB.plans[tk];
+ delete DB.plans[tk];save();wakeOn();askNotif()}
+function startPrep(tk){const pl=DB.plans[tk]||firstPlan(tk);
  DB.active={prep:1,tpl:tk,start:Date.now(),note:'',ex:pl?cloneEx(pl):planFor(tk).map(([id,n])=>buildEx(id,n))};save()}
 function finishWorkout(){
  const a=DB.active;
@@ -348,55 +350,63 @@ function vOvn(){
  return h}
 
 
-/* ===================== Mjukstart-schema ===================== */
-const RAMP_START='2026-12-28';
-const STEP={incline_db:2.5,chest_fly:5,barbell_curl:2.5,lat_raise:1,leg_ext:5,hip_thrust:5,db_bench:2.5,pullup:1,pushdown:5,leg_curl:2.5,leg_press:5,row:5,lat_pulldown:5,rev_pec:2.5};
-const LEGS=['leg_ext','hip_thrust','leg_curl','leg_press'],ARMS=['barbell_curl','pushdown'];
+/* ===================== Stegschema (utan träningsvärk) ===================== */
+const RAMP_START='2026-12-28'; // ben räknas från dina senaste benvikter före detta datum
+const STEP={chest_fly:5,lat_raise:1,leg_ext:5,hip_thrust:5,pullup:1,leg_curl:2.5,leg_press:5,row:5};
+const LEGS=['leg_ext','hip_thrust','leg_curl','leg_press'];
+// [övning, set, reps, vikt kg (ben: andel av tidigare vikt)]
 const RAMP=[
- {n:1,start:'2026-12-28',title:'Vecka 1 – väck kroppen',days:[['Mån','push2'],['Ons','pull2'],['Fre','legs']],f:.6,fl:.5,sets:2,legsets:1,armsets:0,reps:12,pu:0,
-  tip:'Överkropp 2 set på ca 60 %. Benpasset bara 1 set per övning på ca 50 %, inga armar. 12 reps och sluta med minst 4 reps kvar i tanken. Inga dropsets.'},
- {n:2,start:'2027-01-04',title:'Vecka 2 – lite mer ben',days:[['Mån','push2'],['Ons','pull2'],['Fre','legs']],f:.7,fl:.6,sets:2,legsets:2,armsets:1,reps:12,pu:0,
-  tip:'Överkropp 2 set (ca 70 %), ben 2 set (ca 60 %), armar 1 set sist på benpasset. Grunt djup på benpress och leg curl.'},
- {n:3,start:'2027-01-11',title:'Vecka 3 – mer volym',days:[['Mån','push2'],['Ons','pull2'],['Fre','legs']],f:.8,fl:.7,sets:3,legsets:2,armsets:2,reps:11,pu:.4,
-  tip:'3 set överkropp (ca 80 %), ben 2 set (ca 70 %), armar 2 set. Fortfarande 3 reps kvar i tanken och inga dropsets. Vill du köra ett fjärde pass: lägg ett extra Push eller Pull på lördag.'},
- {n:4,start:'2027-01-18',title:'Vecka 4 – nästan fullt',days:[['Mån','push2'],['Ons','pull2'],['Fre','legs']],f:.9,fl:.8,sets:99,legsets:3,armsets:99,reps:10,pu:.7,
-  tip:'Full setvolym på överkropp (ca 90 %), ben 3 set (ca 80 %). Dropsets får komma tillbaka i sista setet på sidolyft och curl. Ben ökar max 5 kg per steg.'},
- {n:5,start:'2027-01-25',title:'Vecka 5 – vanligt läge',days:[['Mån','push2'],['Ons','pull2'],['Fre','legs']],f:1,fl:.9,sets:99,legsets:99,armsets:99,reps:10,pu:1,
-  tip:'Vanliga set. Börja jobba med dubbel progression igen. Ben på ca 90 % av tidigare vikt – höj 5 kg per pass tills du är tillbaka.'}];
+ {n:1,title:'Steg 1 – väck kroppen',tip:'Lätt start. Sidolyft 5 kg × 12 × 2 gick bra utan värk. Chest fly 20 kg (25 kg gav värk). Ben bara 1 set på ca 50 %. Sluta 4–5 reps före failure.',
+  push3:[['chest_fly',2,10,20],['lat_raise',2,12,5]],
+  pull3:[['pullup',2,5,0],['row',2,10,25],['lat_raise',2,12,5]],
+  legs3:[['leg_press',1,12,.5],['leg_curl',1,12,.5],['leg_ext',1,12,.5],['hip_thrust',1,12,.5]]},
+ {n:2,title:'Steg 2 – ett set till',tip:'Samma vikter, fler set. Ben 2 set på ca 60 %.',
+  push3:[['chest_fly',3,10,20],['lat_raise',3,12,5]],
+  pull3:[['pullup',3,5,0],['row',3,10,25],['lat_raise',3,12,5]],
+  legs3:[['leg_press',2,12,.6],['leg_curl',2,12,.6],['leg_ext',2,12,.6],['hip_thrust',2,12,.6]]},
+ {n:3,title:'Steg 3 – lite tyngre',tip:'Vikterna upp ett litet steg. Ben 2 set på ca 70 %.',
+  push3:[['chest_fly',3,10,25],['lat_raise',3,12,6]],
+  pull3:[['pullup',3,6,0],['row',3,10,30],['lat_raise',3,12,6]],
+  legs3:[['leg_press',2,12,.7],['leg_curl',2,12,.7],['leg_ext',2,12,.7],['hip_thrust',2,12,.7]]},
+ {n:4,title:'Steg 4 – mer ben',tip:'Ben 3 set på ca 75 %. Benpress och leg curl max +5 kg per steg, grunt djup.',
+  push3:[['chest_fly',3,10,30],['lat_raise',3,12,7]],
+  pull3:[['pullup',3,8,0],['row',3,10,35],['lat_raise',3,12,7]],
+  legs3:[['leg_press',3,12,.75],['leg_curl',3,12,.75],['leg_ext',3,12,.75],['hip_thrust',3,12,.75]]},
+ {n:5,title:'Steg 5 – nästan tillbaka',tip:'Ben ca 80 %. Pull up med extravikt. Dropsets får komma tillbaka sist på sidolyft.',
+  push3:[['chest_fly',3,10,35],['lat_raise',3,12,8]],
+  pull3:[['pullup',3,8,3],['row',3,10,40],['lat_raise',3,12,8]],
+  legs3:[['leg_press',3,12,.8],['leg_curl',3,12,.8],['leg_ext',3,12,.8],['hip_thrust',3,12,.8]]},
+ {n:6,title:'Steg 6 – full styrka',tip:'Dina gamla vikter. Från här kör du dubbel progression: nå övre rep-gränsen på alla set, höj sedan lite.',
+  push3:[['chest_fly',3,12,40],['lat_raise',3,12,9]],
+  pull3:[['pullup',3,8,6],['row',3,10,45],['lat_raise',3,12,9]],
+  legs3:[['leg_press',3,12,.9],['leg_curl',3,12,.9],['leg_ext',3,12,.9],['hip_thrust',3,12,.9]]}];
 function baseOf(id){
- if(id==='incline_db'){const b=baseOf('db_bench');return b?{w:Math.round(b.w*.85/2.5)*2.5,n:b.n}:null}
  const ss=[...DB.sessions].filter(x=>x.date<RAMP_START).sort((a,b)=>b.start-a.start);
  for(const x of ss){const e=x.ex.find(y=>y.id===id);if(!e)continue;const ws=e.sets.filter(t=>t.done&&t.t!=='W'&&num(t.r));
   if(ws.length)return {w:Math.max(...ws.map(t=>num(t.w))),n:ws.length}}
  return null}
-function rampPlan(wk,tk){
- const W=RAMP[wk-1];const out=[];
- for(const [id,n] of TPL[tk].ex){
-  const leg=LEGS.includes(id),arm=ARMS.includes(id);
-  const cnt=Math.min(n,leg?W.legsets:arm?W.armsets:W.sets);if(cnt<=0)continue;
-  const b=baseOf(id);const def=getEx(id);const st=STEP[id]||2.5;
-  let w='';
-  if(b){if(def.bw)w=Math.round(b.w*W.pu/st)*st;else w=Math.round(b.w*(leg?W.fl:W.f)/st)*st;
-   if(w<=0)w='';else w=String(w)}
-  const reps=def.bw?[6,6,7,8,8][wk-1]:(id==='leg_press'?Math.max(12,W.reps):W.reps);
+function rampPlan(n,tk){
+ const W=RAMP[Math.min(Math.max(n,1),RAMP.length)-1];const out=[];
+ for(const [id,cnt,reps,v] of W[tk]){
+  const st=STEP[id]||2.5;let w='';
+  if(LEGS.includes(id)){const b=baseOf(id);if(b){const x=Math.round(b.w*v/st)*st;if(x>0)w=String(x)}}
+  else if(v>0)w=String(v);
   const sets=[];for(let i=0;i<cnt;i++)sets.push({t:'N',w,r:String(reps)});
   if(WARM[id]&&num(w)>0)sets.unshift(...warmFor(id,num(w)).map(x=>({t:'W',w:x.w,r:x.r})));
   out.push({id,sets})}
  return out}
-function rampSummary(wk,tk){
- return rampPlan(wk,tk).map(e=>{const ws=e.sets.filter(x=>x.t!=='W');const w=ws[0].w;
+function rampSummary(n,tk){
+ return rampPlan(n,tk).map(e=>{const ws=e.sets.filter(x=>x.t!=='W');const w=ws[0].w;
   return '<div class="sm" style="padding:1px 0">'+esc(getEx(e.id).name)+' <span class="mut">'+ws.length+'×'+ws[0].r+' · '+(getEx(e.id).bw?(w?'+'+fmt(num(w))+' kg':'kroppsvikt'):(w?fmt(num(w))+' kg':'välj en lätt vikt'))+'</span></div>'}).join('')}
 function vSchema(){
- const todayS=today();
- let h='<div class="card"><h3>Mjukstart efter uppehåll</h3><div class="sm" style="margin-top:6px">Du tränade senast i början av november (ca 7 veckor). Nytt upplägg: Push (bröst/axlar), Pull (rygg) och Ben (med lite armar sist). Schemat bygger upp volym och vikt i fem veckor för minimal träningsvärk. Vikterna räknas från dina senaste pass före 28 dec.</div>'+
- '<ul class="sm" style="padding-left:18px;margin:8px 0 0"><li><b>Kvar i tanken:</b> sluta alltid 3–4 reps före failure de första veckorna.</li><li><b>Värk:</b> träningsvärk toppar 1–3 dygn efter passet. Är du ordentligt öm efter 3 dagar: kör veckan igen i stället för att öka.</li><li><b>Baksida lår:</b> vänster baksida lår är känslig. Avbryt benpress/leg curl vid obehag, ökar max 5 kg per steg, aldrig vikt och djup samtidigt.</li><li><b>Uppvärmning:</b> 5–10 min promenad eller cykel, och lätta set före första riktiga setet.</li><li><b>Återhämtning:</b> sov 7–9 h, ät proteinrikt (ca 1,6–2 g/kg), minst en vilodag mellan pass som tar samma muskler.</li></ul></div>';
- for(const W of RAMP){const end=new Date(new Date(W.start+'T12:00').getTime()+6*864e5).toISOString().slice(0,10);const cur=todayS>=W.start&&todayS<=end;
-  const tpls=[...new Set(W.days.map(d=>d[1]))];
-  h+='<div class="card"'+(cur?' style="border:2px solid var(--ac)"':'')+'><div class="row sp"><h3>'+W.title+'</h3>'+(cur?'<span class="b" style="background:var(--ac);color:#fff;border-radius:99px;font-size:11px;padding:2px 8px">Nu</span>':'')+'</div>'+
-  '<div class="sm mut">'+dshow(W.start)+' – '+dshow(end)+' · '+W.days.map(d=>d[0]).join(', ')+'</div><div class="sm" style="margin:6px 0">'+W.tip+'</div>';
-  for(const [d,tk] of W.days)h+='<div style="margin-top:8px"><b>'+d+' – '+TPL[tk].name+'</b></div>'+(W.days.findIndex(x=>x[1]===tk)===W.days.findIndex(x=>x[0]===d)?rampSummary(W.n,tk):'<div class="sm mut">Samma som ovan</div>');
-  h+='<div class="row wrap" style="margin-top:10px">'+tpls.map(tk=>'<button data-act="rampplan" data-wk="'+W.n+'" data-tpl="'+tk+'">Förbered '+TPL[tk].name+'</button>').join('')+'</div></div>'}
- h+='<p class="sm mut">"Förbered" lägger veckans plan som preliminär inför det passet. Öppna sedan passet under Träna, så är vikter, reps och set redan ifyllda. Du kan ändra allt innan du startar.</p>';
+ const cur=DB.settings.stage||1;
+ let h='<div class="card"><h3>Bygg styrka utan träningsvärk</h3><div class="sm" style="margin-top:6px">Tre pass i veckan: Push (chest fly och sidolyft), Pull (pull up, roddmaskin och sidolyft) och Ben (bara ben). Inga armövningar. Du går upp ett steg i taget, och bara när förra steget gick bra.</div>'+
+ '<ul class="sm" style="padding-left:18px;margin:8px 0 0"><li><b>Rytm:</b> t.ex. Mån Push, Ons Pull, Fre Ben. Kör varje steg en vecka (alla tre passen) innan du går vidare.</li><li><b>Gå vidare när:</b> du knappt har haft träningsvärk 48 timmar efter passen. Annars upprepa steget.</li><li><b>Kvar i tanken:</b> sluta 3–5 reps före failure, inga dropsets före steg 5.</li><li><b>Tempo:</b> 1 sekund upp, 2 sekunder ner. Inga långsamma negativer.</li><li><b>Baksida lår:</b> vänster är känslig. Avbryt benpress och leg curl vid obehag, max +5 kg per steg, aldrig vikt och djup samtidigt.</li><li><b>Ben:</b> vikterna är andelar av dina gamla vikter från november.</li></ul></div>';
+ for(const W of RAMP){const on=W.n===cur;
+  h+='<div class="card"'+(on?' style="border:2px solid var(--ac)"':'')+'><div class="row sp"><h3>'+W.title+'</h3>'+(on?'<span class="b" style="background:var(--ac);color:#fff;border-radius:99px;font-size:11px;padding:2px 8px">Nu</span>':'')+'</div><div class="sm" style="margin:6px 0">'+W.tip+'</div>';
+  for(const tk of ORDER)h+='<div style="margin-top:8px"><b>'+TPL[tk].name+'</b></div>'+rampSummary(W.n,tk);
+  h+='<div class="row wrap" style="margin-top:10px">'+(on?'':'<button data-act="setstage" data-wk="'+W.n+'">Jag är på det här steget</button>')+ORDER.map(tk=>'<button data-act="rampplan" data-wk="'+W.n+'" data-tpl="'+tk+'">Förbered '+TPL[tk].name+'</button>').join('')+'</div></div>'}
+ h+='<p class="sm mut">"Förbered" lägger steget som preliminär plan. Öppna sedan passet under Träna, så är vikter, reps och set ifyllda. Du kan ändra allt innan du startar.</p>';
  return h}
 
 function vVikt(){
@@ -440,7 +450,7 @@ function parseStrong(txt,tplSel){
   if(/^(note|notes|timer|rest)/i.test(ln)||/^\d+:\d+/.test(ln))continue;
   cur={id:findEx(ln),sets:[]};ex.push(cur)}
  const good=ex.filter(e=>e.sets.length);if(!good.length)throw 'Inga set hittades – kontrollera formatet.';
- const tpl=tplSel||(/pull/i.test(name)?'pull2':/push/i.test(name)?'push2':/leg|ben/i.test(name)?'legs':'');
+ const tpl=tplSel||(/pull/i.test(name)?'pull3':/push/i.test(name)?'push3':/leg|ben/i.test(name)?'legs3':'');
  DB.sessions.push({id:'i'+Date.now(),date,start,end:start+3600e3,tpl,bw:bwNow(),note:'Importerat: '+name,ex:good});save();
  return good.length+' övningar, '+good.reduce((t,e)=>t+e.sets.length,0)+' set'}
 function dl(name,txt,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime}));a.download=name;a.click()}
@@ -499,7 +509,8 @@ document.addEventListener('click',ev=>{
   DB.bodyweights.push({d,kg,time:'morgon',note:''});save();render();toast('Vikt sparad: '+fmt(kg,2)+' kg')}
  else if(a==='discard'){if(confirm(A.prep?'Avbryt utan att spara ändringarna?':'Släng pågående pass?'))endWorkout()}
  else if(a==='finish'){if(A.prep||confirm('Spara passet som klart?'))finishWorkout()}
- else if(a==='rampplan'){const tk=el.dataset.tpl;if(DB.plans[tk]&&!confirm('Det finns redan en förberedelse för '+TPL[tk].name+'. Ersätta den?'))return;DB.plans[tk]=rampPlan(+el.dataset.wk,tk);save();toast(TPL[tk].name+' förberett (vecka '+el.dataset.wk+')')}
+ else if(a==='setstage'){DB.settings.stage=+el.dataset.wk;save();render()}
+ else if(a==='rampplan'){const tk=el.dataset.tpl;if(DB.plans[tk]&&!confirm('Det finns redan en förberedelse för '+TPL[tk].name+'. Ersätta den?'))return;DB.plans[tk]=rampPlan(+el.dataset.wk,tk);save();toast(TPL[tk].name+' förberett (steg '+el.dataset.wk+')')}
  else if(a==='saveprep'){if(confirm('Spara det här som preliminär plan för nästa '+tplName(A.tpl)+'? Passet sparas inte som genomfört.')){DB.plans[A.tpl]=A.ex.map(e=>({id:e.id,sets:e.sets.map(x=>({t:x.t,w:x.w,r:x.r,rs:x.rs}))}));endWorkout();toast('Planen är sparad inför nästa pass')}}
  else if(a==='prep'){const m=document.getElementById('modal');m.innerHTML='<div class="sheet"><h3 style="margin-bottom:10px">Vilket pass vill du förbereda?</h3><div style="display:grid;gap:8px">'+ORDER.map(k=>'<button data-act="prepstart" data-tpl="'+k+'" style="text-align:left;padding:14px">'+TPL[k].name+(DB.plans[k]?' <span class="sm mut">(har redan en förberedelse)</span>':'')+'</button>').join('')+'</div><div style="height:10px"></div><button class="big" data-act="rcancel">Avbryt</button></div>';m.style.display='flex'}
  else if(a==='prepstart'){closeRs();startPrep(el.dataset.tpl);render();window.scrollTo(0,0)}
